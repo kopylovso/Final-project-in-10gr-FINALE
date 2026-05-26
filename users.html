@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пользователи — ЛицейNet</title>
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+<script src="js/app.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const token = localStorage.getItem('lyceum-token');
+const user = JSON.parse(localStorage.getItem('lyceum-user') || 'null');
+
+if (!token || !user) {
+  window.location.href = 'login.html';
+}
+
+let users = [];
+let searchQuery = '';
+
+const MOCK_USERS = [
+  { id: 1, username: 'admin', full_name: 'Иван Петров', role: 'admin', grade: null, subject: null },
+  { id: 2, username: 'teacher', full_name: 'Ольга Смирнова', role: 'teacher', grade: null, subject: 'Математика' },
+  { id: 3, username: 'student', full_name: 'Алексей Козлов', role: 'student', grade: '10А', subject: null }
+];
+
+async function loadUsers() {
+  try {
+    const response = await fetch('http://localhost:8001/users/', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (response.ok) {
+      users = await response.json();
+    } else {
+      users = MOCK_USERS;
+    }
+  } catch (err) {
+    users = MOCK_USERS;
+  }
+  renderUsers();
+}
+
+function renderUsers() {
+  const filtered = users.filter(u => 
+    !searchQuery || 
+    u.full_name.toLowerCase().includes(searchQuery) || 
+    u.username.toLowerCase().includes(searchQuery)
+  );
+  
+  const container = document.getElementById('users-list');
+  if (!container) return;
+  
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">Никого не нашлось</div></div>`;
+    return;
+  }
+  
+  container.innerHTML = filtered.map(u => `
+    <div class="user-card">
+      <a href="profile.html?id=${u.id}" class="user-card-avatar" style="background:${Utils.avatarColor(u.full_name)}">${Utils.initials(u.full_name)}</a>
+      <div class="user-card-info">
+        <a href="profile.html?id=${u.id}" class="user-card-name">${Utils.escapeHtml(u.full_name)}</a>
+        <div class="user-card-role">
+          <span class="role-badge role-${u.role}">${u.role === 'admin' ? 'Администратор' : u.role === 'teacher' ? 'Преподаватель' : 'Ученик'}</span>
+          ${u.grade ? `<span style="margin-left:0.5rem">${u.grade}</span>` : ''}
+          ${u.subject ? `<span style="margin-left:0.5rem">${u.subject}</span>` : ''}
+        </div>
+      </div>
+      <a href="messages.html" class="btn btn-ghost btn-sm" title="Написать">✉️</a>
+    </div>
+  `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  renderLayout('users');
+  
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="page-header"><h1 class="page-title">Пользователи</h1></div>
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="user-search" placeholder="Поиск по имени...">
+      </div>
+    </div>
+    <div id="users-list"></div>
+  `;
+  
+  await loadUsers();
+  
+  document.getElementById('user-search')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value.toLowerCase();
+    renderUsers();
+  });
+});
+</script>
+</body>
+</html>

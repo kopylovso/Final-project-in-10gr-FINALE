@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация — ЛицейNet</title>
+    <link rel="stylesheet" href="main.css">
+    <style>
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #48bb78;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.error { background: #e53e3e; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<button class="auth-theme-btn theme-toggle">🌙</button>
+<div class="auth-wrapper">
+    <div class="auth-brand">
+        <div class="auth-brand-logo">Лицей<span>Net</span></div>
+        <div class="auth-brand-tagline">НИУ ВШЭ · Внутренняя сеть</div>
+        <p class="auth-brand-desc">Создайте аккаунт и станьте частью лицейского сообщества.</p>
+    </div>
+    <div class="auth-form-side">
+        <div class="auth-form-box">
+            <h2>Регистрация</h2>
+            <p class="auth-subtitle">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+            <form id="register-form">
+                <div class="form-group">
+                    <label class="form-label">Полное имя</label>
+                    <input class="form-input" type="text" id="full_name" placeholder="Иван Петров">
+                    <span class="form-error" id="full_name-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Имя пользователя</label>
+                    <input class="form-input" type="text" id="username" placeholder="ivan_petrov">
+                    <span class="form-error" id="username-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input class="form-input" type="email" id="email" placeholder="ivan@lyceum.hse.ru">
+                    <span class="form-error" id="email-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Роль</label>
+                    <select class="form-select" id="role">
+                        <option value="student">Ученик</option>
+                        <option value="teacher">Преподаватель</option>
+                    </select>
+                </div>
+                <div class="form-group" id="grade-group">
+                    <label class="form-label">Класс</label>
+                    <select class="form-select" id="grade">
+                        <option value="">— выберите класс —</option>
+                        <option>10А</option><option>10Б</option><option>10В</option>
+                        <option>11А</option><option>11Б</option><option>11В</option>
+                    </select>
+                    <span class="form-error" id="grade-error"></span>
+                </div>
+                <div class="form-group hidden" id="subject-group">
+                    <label class="form-label">Предмет</label>
+                    <input class="form-input" type="text" id="subject" placeholder="Математика">
+                    <span class="form-error" id="subject-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input class="form-input" type="password" id="password" placeholder="Минимум 6 символов">
+                    <span class="form-error" id="password-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Подтвердите пароль</label>
+                    <input class="form-input" type="password" id="password2" placeholder="Повторите пароль">
+                    <span class="form-error" id="password2-error"></span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submit-btn">Создать аккаунт</button>
+                <div id="form-error" class="form-error" style="margin-top:0.75rem"></div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+const API_URL = 'http://localhost:8001';
+
+if (localStorage.getItem('lyceum-token')) {
+    window.location.href = 'feed.html';
+}
+
+const roleSelect = document.getElementById('role');
+const gradeGroup = document.getElementById('grade-group');
+const subjectGroup = document.getElementById('subject-group');
+
+roleSelect.addEventListener('change', () => {
+    if (roleSelect.value === 'teacher') {
+        gradeGroup.classList.add('hidden');
+        subjectGroup.classList.remove('hidden');
+    } else {
+        gradeGroup.classList.remove('hidden');
+        subjectGroup.classList.add('hidden');
+    }
+});
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function validateForm() {
+    let isValid = true;
+    
+    const fullName = document.getElementById('full_name');
+    const username = document.getElementById('username');
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+    const password2 = document.getElementById('password2');
+    const grade = document.getElementById('grade');
+    const subject = document.getElementById('subject');
+    const role = roleSelect.value;
+    
+    if (!fullName.value.trim()) {
+        document.getElementById('full_name-error').textContent = 'Введите полное имя';
+        document.getElementById('full_name-error').classList.add('visible');
+        fullName.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('full_name-error').classList.remove('visible');
+        fullName.classList.remove('error');
+    }
+    
+    if (!username.value.trim()) {
+        document.getElementById('username-error').textContent = 'Введите имя пользователя';
+        document.getElementById('username-error').classList.add('visible');
+        username.classList.add('error');
+        isValid = false;
+    } else if (username.value.length < 3) {
+        document.getElementById('username-error').textContent = 'Минимум 3 символа';
+        document.getElementById('username-error').classList.add('visible');
+        username.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('username-error').classList.remove('visible');
+        username.classList.remove('error');
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.value.trim()) {
+        document.getElementById('email-error').textContent = 'Введите email';
+        document.getElementById('email-error').classList.add('visible');
+        email.classList.add('error');
+        isValid = false;
+    } else if (!emailRegex.test(email.value)) {
+        document.getElementById('email-error').textContent = 'Некорректный email';
+        document.getElementById('email-error').classList.add('visible');
+        email.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('email-error').classList.remove('visible');
+        email.classList.remove('error');
+    }
+    
+    if (!password.value) {
+        document.getElementById('password-error').textContent = 'Введите пароль';
+        document.getElementById('password-error').classList.add('visible');
+        password.classList.add('error');
+        isValid = false;
+    } else if (password.value.length < 6) {
+        document.getElementById('password-error').textContent = 'Минимум 6 символов';
+        document.getElementById('password-error').classList.add('visible');
+        password.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('password-error').classList.remove('visible');
+        password.classList.remove('error');
+    }
+    
+    if (!password2.value) {
+        document.getElementById('password2-error').textContent = 'Подтвердите пароль';
+        document.getElementById('password2-error').classList.add('visible');
+        password2.classList.add('error');
+        isValid = false;
+    } else if (password2.value !== password.value) {
+        document.getElementById('password2-error').textContent = 'Пароли не совпадают';
+        document.getElementById('password2-error').classList.add('visible');
+        password2.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('password2-error').classList.remove('visible');
+        password2.classList.remove('error');
+    }
+    
+    if (role === 'student' && !grade.value) {
+        document.getElementById('grade-error').textContent = 'Выберите класс';
+        document.getElementById('grade-error').classList.add('visible');
+        grade.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('grade-error').classList.remove('visible');
+        grade.classList.remove('error');
+    }
+    
+    if (role === 'teacher' && !subject.value.trim()) {
+        document.getElementById('subject-error').textContent = 'Введите предмет';
+        document.getElementById('subject-error').classList.add('visible');
+        subject.classList.add('error');
+        isValid = false;
+    } else {
+        document.getElementById('subject-error').classList.remove('visible');
+        subject.classList.remove('error');
+    }
+    
+    return isValid;
+}
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    
+    const submitBtn = document.getElementById('submit-btn');
+    const formError = document.getElementById('form-error');
+    const role = roleSelect.value;
+    
+    const userData = {
+        full_name: document.getElementById('full_name').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        role: role,
+        grade: role === 'student' ? document.getElementById('grade').value : null,
+        subject: role === 'teacher' ? document.getElementById('subject').value.trim() : null,
+        bio: ""
+    };
+    
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Регистрация...';
+    formError.classList.remove('visible');
+    
+    try {
+        const response = await fetch(`${API_URL}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData)
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            localStorage.setItem('lyceum-token', data.access_token);
+            localStorage.setItem('lyceum-user', JSON.stringify(data.user));
+            showToast(`Добро пожаловать, ${data.user.full_name}!`);
+            setTimeout(() => {
+                window.location.href = 'feed.html';
+            }, 500);
+        } else {
+            const error = await response.json().catch(() => ({}));
+            formError.textContent = error.detail || 'Ошибка регистрации';
+            formError.classList.add('visible');
+        }
+    } catch (err) {
+        console.error('Registration error:', err);
+        formError.textContent = 'Ошибка соединения с сервером. Убедитесь, что бэкенд запущен на порту 8001';
+        formError.classList.add('visible');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Создать аккаунт';
+    }
+});
+</script>
+</body>
+</html>

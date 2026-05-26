@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — ЛицейNet</title>
+    <link rel="stylesheet" href="main.css">
+    <style>
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #48bb78;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.error { background: #e53e3e; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+<button class="auth-theme-btn theme-toggle">🌙</button>
+<div class="auth-wrapper">
+    <div class="auth-brand">
+        <div class="auth-brand-logo">Лицей<span>Net</span></div>
+        <div class="auth-brand-tagline">НИУ ВШЭ · Внутренняя сеть</div>
+        <p class="auth-brand-desc">Единое пространство для общения, обмена знаниями и организации жизни лицея.</p>
+    </div>
+    <div class="auth-form-side">
+        <div class="auth-form-box">
+            <h2>Вход</h2>
+            <p class="auth-subtitle">Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">Имя пользователя</label>
+                    <input class="form-input" type="text" id="username" placeholder="username">
+                    <span class="form-error" id="username-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input class="form-input" type="password" id="password" placeholder="••••••••">
+                    <span class="form-error" id="password-error"></span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submit-btn">Войти</button>
+                <div id="form-error" class="form-error" style="margin-top:0.75rem"></div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="js/layout.js"></script>
+<script>
+if (localStorage.getItem('lyceum-token')) {
+    window.location.href = 'feed.html';
+}
+
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const submitBtn = document.getElementById('submit-btn');
+const formError = document.getElementById('form-error');
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+    
+    if (!username || !password) {
+        formError.textContent = 'Заполните все поля';
+        formError.classList.add('visible');
+        return;
+    }
+    
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Вход...';
+    formError.classList.remove('visible');
+    
+    try {
+        const response = await fetch('http://localhost:8001/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            localStorage.setItem('lyceum-token', data.access_token);
+            localStorage.setItem('lyceum-user', JSON.stringify(data.user));
+            showToast(`Добро пожаловать, ${data.user.full_name}!`);
+            setTimeout(() => {
+                window.location.href = 'feed.html';
+            }, 500);
+        } else {
+            const error = await response.json().catch(() => ({}));
+            formError.textContent = error.detail || 'Неверный логин или пароль';
+            formError.classList.add('visible');
+        }
+    } catch (err) {
+        formError.textContent = 'Сервер недоступен. Запустите бэкенд: cd backend && python -m uvicorn app.main:app --reload';
+        formError.classList.add('visible');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Войти';
+    }
+});
+</script>
+</body>
+</html>

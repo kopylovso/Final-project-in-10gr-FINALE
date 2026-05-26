@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль — ЛицейNet</title>
+    <link rel="stylesheet" href="main.css">
+    <style>
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #48bb78;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.error { background: #e53e3e; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .profile-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 24px;
+        }
+        .profile-avatar-lg {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+        }
+        .profile-info { flex: 1; }
+        .profile-name { font-size: 24px; font-weight: bold; margin-bottom: 4px; }
+        .profile-handle { color: var(--text-muted); margin-bottom: 12px; }
+        .profile-bio { margin-bottom: 16px; }
+        .profile-stats { display: flex; gap: 24px; }
+        .profile-stat-val { font-size: 20px; font-weight: bold; }
+        .profile-stat-lbl { font-size: 12px; color: var(--text-muted); }
+        .post-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+<script src="js/layout.js"></script>
+<script>
+const API_URL = 'http://localhost:8001';
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('lyceum-token');
+    const currentUser = JSON.parse(localStorage.getItem('lyceum-user') || 'null');
+    
+    if (!token || !currentUser) {
+        window.location.href = 'login.html';
+        return;
+    }
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const profileId = urlParams.get('id') ? parseInt(urlParams.get('id')) : currentUser.id;
+    
+    renderLayout('profile');
+    await loadProfile(profileId, token, currentUser);
+});
+
+async function loadProfile(profileId, token, currentUser) {
+    const main = document.getElementById('main-content');
+    main.innerHTML = '<div style="text-align:center; padding:50px;">Загрузка...</div>';
+    
+    try {
+        const userRes = await fetch(`${API_URL}/users/${profileId}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const postsRes = await fetch(`${API_URL}/posts/`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        let profileUser = userRes.ok ? await userRes.json() : currentUser;
+        let allPosts = postsRes.ok ? await postsRes.json() : [];
+        let userPosts = allPosts.filter(p => p.author_id === profileId);
+        
+        renderProfile(profileUser, userPosts, currentUser, profileId, token);
+    } catch (err) {
+        main.innerHTML = '<div class="empty-state">Ошибка загрузки профиля</div>';
+    }
+}
+
+function renderProfile(profileUser, userPosts, currentUser, profileId, token) {
+    const main = document.getElementById('main-content');
+    const isOwn = profileId === currentUser.id;
+    
+    main.innerHTML = `
+        <div class="profile-hero">
+            <div class="profile-avatar-lg" style="background:${getAvatarColor(profileUser.full_name)}">
+                ${getInitials(profileUser.full_name)}
+            </div>
+            <div class="profile-info">
+                <div class="profile-name">${escapeHtml(profileUser.full_name)}</div>
+                <div class="profile-handle">@${escapeHtml(profileUser.username)}</div>
+                ${profileUser.grade ? `<div class="profile-bio">📚 Класс: ${escapeHtml(profileUser.grade)}</div>` : ''}
+                ${profileUser.subject ? `<div class="profile-bio">📖 Предмет: ${escapeHtml(profileUser.subject)}</div>` : ''}
+                <div class="profile-bio">${escapeHtml(profileUser.bio || 'Нет описания')}</div>
+                <div class="profile-stats">
+                    <div><div class="profile-stat-val">${userPosts.length}</div><div class="profile-stat-lbl">Публикаций</div></div>
+                    <div><div class="profile-stat-val">0</div><div class="profile-stat-lbl">Подписчиков</div></div>
+                </div>
+            </div>
+        </div>
+        <h3 style="margin-bottom:16px">📝 Публикации</h3>
+        <div id="userPosts">
+            ${userPosts.length === 0 ? '<div class="empty-state">Нет публикаций</div>' : 
+                userPosts.map(post => `
+                    <div class="post-card">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:12px">
+                            <div>
+                                <div style="font-weight:600">${escapeHtml(post.author_name)}</div>
+                                <div style="font-size:12px; color:var(--text-muted)">${formatTime(post.created_at)}</div>
+                            </div>
+                            <span class="post-tag ${post.type === 'news' ? 'post-tag-news' : 'post-tag-post'}">${post.type === 'news' ? 'Новость' : 'Пост'}</span>
+                        </div>
+                        <div style="margin-bottom:12px">${escapeHtml(post.content)}</div>
+                        <div style="display:flex; gap:16px; color:var(--text-muted)">
+                            <span>❤️ ${post.likes_count || 0}</span>
+                            <span>💬 ${post.comments_count || 0}</span>
+                        </div>
+                    </div>
+                `).join('')
+            }
+        </div>
+    `;
+}
+
+function formatTime(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now - date;
+    if (diff < 60000) return 'только что';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)} мин назад`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)} ч назад`;
+    return date.toLocaleDateString('ru-RU');
+}
+
+function getInitials(name) {
+    if (!name) return '?';
+    const parts = name.split(' ');
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+}
+
+function getAvatarColor(name) {
+    const colors = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085'];
+    let hash = 0;
+    for (let i = 0; i < (name || 'A').length; i++) {
+        hash = ((hash << 5) - hash) + (name || 'A').charCodeAt(i);
+        hash |= 0;
+    }
+    return colors[Math.abs(hash) % colors.length];
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+</body>
+</html>

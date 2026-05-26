@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Бэкенд
+backend/__pycache__/
+backend/*.pyc
+backend/.pytest_cache/
+backend/lyceum.db
+backend/lyceum.db-journal
+backend/.env
+backend/.coverage
+backend/htmlcov/
+
+# Фронтенд
+node_modules/
+npm-debug.log
+yarn-error.log
+.DS_Store
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# Тесты
+.pytest_cache/
+.coverage
+htmlcov/
+
+# База данных
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Логи
+*.log
+logs/
+
+# Временные файлы
+*.tmp
+*.temp
+*.bak
+*.backup

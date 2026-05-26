@@ -1,0 +1,28 @@
+{
+  "name": "final_project_10gr",
+  "version": "1.0.0",
+  "description": "��#\u0000 \u0000$\u00048\u0004=\u00040\u0004;\u0004L\u0004=\u0004K\u00049\u0004 \u0000?\u0004@\u0004>\u00045\u0004:\u0004B\u0004 \u00001\u00000\u0000-\u00003\u0004>\u0004 \u0000:\u0004;\u00040\u0004A\u0004A\u00040\u0004\r\u0000 \u0000",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kopylovso/Final-project-in-10gr-FINALE.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/kopylovso/Final-project-in-10gr-FINALE/issues"
+  },
+  "homepage": "https://github.com/kopylovso/Final-project-in-10gr-FINALE#readme",
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "jest": "^30.4.2"
+  }
+}
